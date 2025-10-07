@@ -1,0 +1,52 @@
+ ########## cluster-config.yaml #######################
+
+
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+
+metadata:
+  name: eks-demo-cluster
+  region: ap-south-1
+
+vpc:
+  id: "vpc-0de8371eb998e0ebe" # Your existing VPC ID
+  subnets:
+    private:
+      # Private Subnet in AZ 1
+      ap-south-1a: { id: "subnet-0455edd0e3667bf46" } 
+      
+      # 💥 ADD A SECOND PRIVATE SUBNET IN A DIFFERENT AZ 💥
+      ap-south-1b: { id: "subnet-07828b97d1b6e2b5b" } # <== REPLACE with your 2nd private subnet ID
+      # You can optionally add a third subnet if needed:
+      # ap-south-1c: { id: "subnet-yyyyyyyyyyyyyyyyy" } 
+      
+    # It is best practice to also include public subnets for Load Balancers/other services
+    public:
+      ap-south-1a: { id: "subnet-09b2e3c4bfae900f6" } # <== REPLACE with a public subnet ID
+      ap-south-1b: { id: "subnet-098c29f48dac78f16" } # <== REPLACE with a 2nd public subnet ID
+      
+managedNodeGroups:
+  - name: eksdemo-ng-private1
+    instanceType: t3.micro
+    minSize: 2
+    maxSize: 4
+    desiredCapacity: 2
+    volumeSize: 20
+    
+    # 💥 This is the key flag to force nodes into the private subnets 💥
+    privateNetworking: true 
+    
+    # SSH Access Configuration
+    ssh:
+      allow: true
+      publicKeyName: eks-demo-keypair # Replace with your actual AWS Key Pair name
+    
+    # Custom IAM Policies (equivalent to the CLI access flags)
+    # These policies grant the worker nodes the required permissions
+    iam:
+      withAddonPolicies:
+        autoScaler: false # If you are using the Kubernetes Cluster Autoscaler
+        albIngress: true  # Equivalent to --alb-ingress-access
+        externalDNS: true # Equivalent to --external-dns-access
+        imageBuilder: true # Equivalent to --full-ecr-access
+        appMesh: true     # Equivalent to --appmesh-access  
